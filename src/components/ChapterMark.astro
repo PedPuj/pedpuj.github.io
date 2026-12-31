@@ -13,8 +13,10 @@ import type { Chapter } from '../data/catalog';
 
 interface Props {
   chapter: Chapter;
+  /** Makes the city's name a link. Used on the index, to jump to it. */
+  href?: string;
 }
-const { chapter } = Astro.props;
+const { chapter, href } = Astro.props;
 ---
 
 <section
@@ -30,7 +32,7 @@ const { chapter } = Astro.props;
   <div class="line">
     <h2 class="name">
       {chapter.local && <span class="local" aria-hidden="true">{chapter.local}</span>}
-      {chapter.name}
+      {href ? <a href={href}>{chapter.name}</a> : chapter.name}
     </h2>
     <p class="mono range">{chapter.rangeLine}</p>
   </div>

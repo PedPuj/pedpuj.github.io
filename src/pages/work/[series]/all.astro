@@ -1,0 +1,79 @@
+---
+// ─────────────────────────────────────────────────────────────
+//  A series at a glance: every photograph, small, city by city.
+//  Touching one goes to its place in the sequence, not to the
+//  full-screen view — this is a way of getting about.
+// ─────────────────────────────────────────────────────────────
+import Base from '../../../layouts/Base.astro';
+import SeriesHeader from '../../../components/SeriesHeader.astro';
+import ChapterMark from '../../../components/ChapterMark.astro';
+import Sheet from '../../../components/Sheet.astro';
+import { allSeries } from '../../../data/catalog';
+import type { Chapter, Frame } from '../../../data/catalog';
+
+export function getStaticPaths() {
+  return allSeries.map((s) => ({ params: { series: s.slug }, props: { series: s } }));
+}
+
+const { series } = Astro.props;
+const to = (frame: Frame) => `${series.href}#f${frame.index}`;
+
+// Consecutive frames of the same city, and any run that belongs to none —
+// the train between Hakone and Kyoto — left as an unnamed group in its place.
+const groups: { chapter: Chapter | null; frames: Frame[] }[] = [];
+for (const frame of series.frames) {
+  const last = groups[groups.length - 1];
+  if (last && last.frames[0].chapter === frame.chapter) {
+    last.frames.push(frame);
+    continue;
+  }
+  const chapter = series.chapters.find((c) => c.index === frame.chapter) ?? null;
+  groups.push({ chapter, frames: [frame] });
+}
+---
+
+<Base
+  title={`${series.title}, index`}
+  ground={series.ground}
+  accent={series.counterColor}
+  image={series.cover.image}
+>
+  <SeriesHeader series={series} index />
+
+  <main id="main" class="all">
+    {
+      groups.map(({ chapter, frames }) => (
+        <div class="group">
+          {chapter && <ChapterMark chapter={chapter} href={to(frames[0])} />}
+          <Sheet frames={frames} to={to} />
+        </div>
+      ))
+    }
+  </main>
+</Base>
+
+<style>
+  .all {
+    display: flex;
+    flex-direction: column;
+    gap: 72px;
+    padding: 48px var(--margin) 120px;
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  @media (max-width: 768px) {
+    .all {
+      gap: 44px;
+      padding: 20px var(--margin) 80px;
+    }
+
+    .group {
+      gap: 14px;
+    }
+  }
+</style>

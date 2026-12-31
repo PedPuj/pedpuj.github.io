@@ -82,7 +82,12 @@ const widthOf = (block: Block) => {
 const next = nextSeriesLine(series);
 ---
 
-<Base title={series.title} ground={series.ground} accent={series.counterColor}>
+<Base
+  title={series.title}
+  ground={series.ground}
+  accent={series.counterColor}
+  image={series.cover.image}
+>
   <SeriesHeader series={series} />
   {series.chapters.length > 0 && <SeriesRail series={series} />}
 
@@ -273,8 +278,8 @@ const next = nextSeriesLine(series);
 
   @media (max-width: 768px) {
     .sequence {
-      gap: 18vh;
-      padding-top: 72px;
+      gap: 12vh;
+      padding-top: 48px;
     }
 
     .opening {
@@ -366,7 +371,7 @@ const next = nextSeriesLine(series);
 
       if (value !== shownPlace) {
         shownPlace = value;
-        if (placeOut) placeOut.textContent = value ? `${value} · ` : '';
+        if (placeOut) placeOut.textContent = value ? ` · ${value}` : '';
         if (grounds.size > 0) {
           root.style.setProperty('--ground', (value && grounds.get(value)) || base);
         }

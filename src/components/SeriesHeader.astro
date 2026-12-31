@@ -1,21 +1,48 @@
 ---
+// ─────────────────────────────────────────────────────────────
+//  The bar above a series: the same wordmark and menu as every
+//  other page, and between them where you are. On a phone there
+//  is no room between them, so that drops to a second line.
+//
+//  "Index" opens the whole series as thumbnails; on that page
+//  the same word, in the same place, reads "Close".
+// ─────────────────────────────────────────────────────────────
 import Wordmark from './Wordmark.astro';
+import Nav from './Nav.astro';
 import type { Series } from '../data/catalog';
 import { counterText } from '../data/catalog';
 
 interface Props {
   series: Series;
+  /** true on the series' index page. */
+  index?: boolean;
 }
-const { series } = Astro.props;
+const { series, index = false } = Astro.props;
 const start = counterText(1, series.frameCount);
 ---
 
 <header class="series-header">
   <Wordmark />
-  <span class="series-title">{series.title}</span>
-  <span class="counter mono" data-counter data-total={series.frameCount}>
-    <span class="counter-place" data-counter-place></span><span data-counter-num>{start}</span>
-  </span>
+  <div class="where">
+    <span class="series-title">{series.title}</span>
+    {
+      index ? (
+        <span class="counter mono">{series.frameCount} frames</span>
+      ) : (
+        <span class="counter mono" data-counter data-total={series.frameCount}>
+          <span data-counter-num>{start}</span><span class="counter-place" data-counter-place />
+        </span>
+      )
+    }
+    <a
+      class="switch mono"
+      href={index ? series.href : series.indexHref}
+      data-astro-prefetch="hover"
+    >
+      {index ? 'Close' : 'Index'}
+    </a>
+  </div>
+  <Nav />
 </header>
 
 <style>
@@ -25,6 +52,7 @@ const start = counterText(1, series.frameCount);
     z-index: 10;
     display: flex;
     align-items: baseline;
+    justify-content: space-between;
     height: calc(var(--series-header-h) + var(--safe-top));
     padding: calc(var(--chrome-top) + var(--safe-top))
       calc(var(--margin) + var(--safe-right)) 0
@@ -34,8 +62,15 @@ const start = counterText(1, series.frameCount);
     -webkit-backdrop-filter: none;
   }
 
-  .series-title {
+  .where {
+    display: flex;
+    align-items: baseline;
+    gap: 30px;
     margin-left: 120px;
+    margin-right: auto;
+  }
+
+  .series-title {
     font-family: var(--sans);
     font-weight: 400;
     font-size: 15px;
@@ -43,34 +78,100 @@ const start = counterText(1, series.frameCount);
     color: var(--ink);
   }
 
-  .counter {
-    margin-left: auto;
+  .counter,
+  .switch {
     font-size: 12px;
-    /* Overrides .mono's 1.7 so the counter shares the wordmark's baseline. */
+    /* Overrides .mono's 1.7 so they share the wordmark's baseline. */
     line-height: 1;
+  }
+
+  .counter {
     color: var(--accent);
     font-variant-numeric: tabular-nums;
     transition: color 200ms ease;
   }
 
   /* Where you are, when the series is a journey. It appears as you cross
-     into a city and stays until you cross into the next one. */
+     into a city and stays until you cross into the next one. It comes after
+     the number, so a longer name never pushes the number along. */
   .counter-place {
     color: var(--ink-2);
-    transition: opacity 250ms ease;
+    white-space: pre;
   }
 
-  .counter-place:empty {
-    opacity: 0;
+  .switch {
+    position: relative;
+    color: var(--ink-2);
+    transition: color 150ms ease;
   }
 
-  /* Mobile header is wordmark and counter only. */
+  /* Before the counter on a wide screen, so that a city's name changing
+     length does not move it. On a phone it stands at the far edge instead. */
+  @media (min-width: 769px) {
+    .switch {
+      order: 1;
+    }
+
+    .counter {
+      order: 2;
+    }
+  }
+
+  .switch:hover,
+  .switch:focus-visible {
+    color: var(--ink);
+  }
+
+  /* The same rule the menu items draw. */
+  .switch::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -8px;
+    width: 0;
+    height: 1px;
+    background: var(--accent);
+    transition: width 200ms ease;
+  }
+
+  .switch:hover::after,
+  .switch:focus-visible::after {
+    width: 100%;
+  }
+
   @media (max-width: 768px) {
+    .series-header {
+      flex-wrap: wrap;
+      align-content: flex-start;
+      row-gap: 20px;
+    }
+
+    .where {
+      order: 3;
+      width: 100%;
+      justify-content: space-between;
+      margin: 0;
+    }
+
     .series-title {
       display: none;
     }
-    .counter {
+
+    .counter,
+    .switch {
       font-size: 11px;
+    }
+  }
+
+  /* As the menu items: an invisible box around the word for a thumb. */
+  @media (pointer: coarse) {
+    .switch::before {
+      content: '';
+      position: absolute;
+      top: -12px;
+      right: -12px;
+      bottom: -18px;
+      left: -24px;
     }
   }
 </style>

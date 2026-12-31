@@ -1,5 +1,8 @@
 ---
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
 import { ClientRouter } from 'astro:transitions';
+import { heroImage } from '../data/catalog';
 import { site } from '../data/site';
 import '../styles/global.css';
 
@@ -12,6 +15,9 @@ interface Props {
   /** Series accent. null = no accent hue; falls back to ink. */
   accent?: string | null;
   bodyClass?: string;
+  /** The photograph shown when a link to this page is shared. Falls back to
+      the homepage's. */
+  image?: ImageMetadata | null;
 }
 
 const {
@@ -20,10 +26,27 @@ const {
   ground = '#F5F2EC',
   accent = null,
   bodyClass = '',
+  image = null,
 } = Astro.props;
 
 const fullTitle = title ? `${title} — ${site.wordmark}` : site.wordmark;
 const vars = `--ground: ${ground}; --accent: ${accent ?? 'var(--ink)'};`;
+
+// What WhatsApp, Instagram and the rest show beside a shared link. A JPEG,
+// because not all of them read WebP; 1200px on the long edge, because WhatsApp
+// drops pictures that weigh too much; and whole addresses, because they are
+// read from outside the site.
+const shared = image ?? heroImage;
+const preview = shared
+  ? await getImage({
+      src: shared,
+      width: Math.round(1200 * Math.min(1, shared.width / shared.height)),
+      format: 'jpeg',
+      quality: 72,
+    })
+  : null;
+const previewUrl = preview && new URL(preview.src, Astro.site).href;
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 ---
 
 <html lang="en" style={vars}>
@@ -44,6 +67,20 @@ const vars = `--ground: ${ground}; --accent: ${accent ?? 'var(--ink)'};`;
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.wordmark} />
+    <meta property="og:url" content={pageUrl} />
+    <link rel="canonical" href={pageUrl} />
+    {
+      preview && previewUrl && (
+        <>
+          <meta property="og:image" content={previewUrl} />
+          <meta property="og:image:type" content="image/jpeg" />
+          <meta property="og:image:width" content={String(preview.attributes.width)} />
+          <meta property="og:image:height" content={String(preview.attributes.height)} />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )
+    }
 
     <!-- The typefaces are this site's own now (see global.css). Preloaded so
          the browser starts fetching them while it is still reading the head,
@@ -137,6 +174,24 @@ const vars = `--ground: ${ground}; --accent: ${accent ?? 'var(--ink)'};`;
   const key = (path: string) => `bedro:scroll:${path}`;
   const isFrame = (path: string) => path.startsWith('/frame/');
 
+  /** Closing a series' index: back to the series it belongs to. */
+  const closesIndex = (from: string, to: string) => from === `${to}all/`;
+
+  /**
+   * Where the page must be scrolled to for the photograph named in the
+   * address (#f12) to sit in the middle of the paper. Left to itself the
+   * browser puts its top edge under the header, and on a phone the snapping
+   * then slides on to the photograph after it, which is nearer the middle.
+   */
+  function hashPosition(): number | null {
+    if (!/^#f\d+$/.test(location.hash)) return null;
+    const frame = document.getElementById(location.hash.slice(1));
+    if (!frame) return null;
+    const box = frame.getBoundingClientRect();
+    const top = document.querySelector<HTMLElement>('.series-header')?.offsetHeight ?? 0;
+    return window.scrollY + box.top + box.height / 2 - (top + (window.innerHeight - top) / 2);
+  }
+
   /**
    * Fetches and decodes a photograph from the incoming page before that page
    * is shown, giving up after `limit` milliseconds.
@@ -203,8 +258,16 @@ const vars = `--ground: ${ground}; --accent: ${accent ?? 'var(--ink)'};`;
   document.addEventListener('astro:after-swap', () => {
     // Real back/forward already restores scroll; don't fight it.
     if (navType === 'traverse') return;
-    if (!cameFrom || !isFrame(cameFrom)) return;
     if (isFrame(location.pathname)) return;
+
+    const jump = hashPosition();
+    if (jump !== null) {
+      land(jump);
+      return;
+    }
+
+    if (!cameFrom) return;
+    if (!isFrame(cameFrom) && !closesIndex(cameFrom, location.pathname)) return;
 
     // The photograph you were just looking at is the one you are about to be
     // looking at again. It is in the cache, but its frame is marked lazy, so
@@ -226,8 +289,11 @@ const vars = `--ground: ${ground}; --accent: ${accent ?? 'var(--ink)'};`;
       /* see above */
     }
     if (stored === null) return;
-    const y = Number(stored);
+    land(Number(stored));
+  });
 
+  /** Puts the page at `y` and has what is there ready to be seen. */
+  function land(y: number) {
     // A scroll set by hand and a mandatory snap container disagree on some
     // browsers: the position is taken, then quietly corrected a frame or two
     // later, which is the page appearing to jump on arrival. Lift the
@@ -254,5 +320,13 @@ const vars = `--ground: ${ground}; --accent: ${accent ?? 'var(--ink)'};`;
       if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
       root.style.removeProperty('scroll-snap-type');
     });
-  });
+  }
+
+  // A link straight to one photograph, opened from outside the site. A reload
+  // is left alone: the browser puts that back where it was by itself.
+  const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  if (entry?.type === 'navigate') {
+    const jump = hashPosition();
+    if (jump !== null) land(jump);
+  }
 </script>

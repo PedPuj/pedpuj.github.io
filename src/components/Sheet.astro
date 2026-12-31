@@ -1,0 +1,114 @@
+---
+// ─────────────────────────────────────────────────────────────
+//  A contact sheet: whole photographs, rows of equal height.
+//  Used by Loose and by the index of each series.
+// ─────────────────────────────────────────────────────────────
+import { Image } from 'astro:assets';
+import { ratioOf } from '../data/catalog';
+import type { Frame } from '../data/catalog';
+
+interface Props {
+  frames: Frame[];
+  /** Where a thumbnail leads. Its full-screen view, unless told otherwise. */
+  to?: (frame: Frame) => string;
+  /** Let the thumbnail grow into the full-screen view. */
+  morph?: boolean;
+}
+const { frames, to = (frame) => frame.href, morph = false } = Astro.props;
+---
+
+<div class="sheet">
+  {
+    frames.map((frame) => (
+      <a
+        class="thumb"
+        href={to(frame)}
+        data-astro-prefetch="hover"
+        style={`--r: ${ratioOf(frame)}`}
+      >
+        {frame.image && morph && (
+          <Image
+            src={frame.image}
+            alt={frame.slot}
+            widths={[400, 800]}
+            sizes="(max-width: 768px) 50vw, 420px"
+            loading="lazy"
+            data-fade
+            transition:name={frame.id}
+          />
+        )}
+        {/* Written out twice because the directive cannot be switched off:
+            left empty, Astro invents a name and animates it all the same. */}
+        {frame.image && !morph && (
+          <Image
+            src={frame.image}
+            alt={frame.slot}
+            widths={[400, 800]}
+            sizes="(max-width: 768px) 50vw, 420px"
+            loading="lazy"
+            data-fade
+          />
+        )}
+        {!frame.image && <span class="slot" />}
+      </a>
+    ))
+  }
+</div>
+
+<style>
+  /* Nothing is cropped. Each thumbnail starts at the row height times its
+     own proportions (--r, read from the file), and the space left at the end
+     of a row is shared out in those same proportions — so every photograph
+     in a row grows by the same factor and they all stay exactly as tall as
+     each other. No script: the rows are the browser's own line-wrapping, and
+     they re-flow on their own at any width.
+
+     The last row would otherwise stretch its two or three photographs across
+     the whole measure. The empty `::after` takes that leftover space
+     instead, so the last row sits at the normal height, left-aligned. */
+  .sheet {
+    --row: 210px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sheet::after {
+    content: '';
+    flex-grow: 999;
+  }
+
+  .thumb {
+    display: block;
+    flex: var(--r) 1 calc(var(--row) * var(--r));
+    aspect-ratio: var(--r);
+    background: var(--block);
+  }
+
+  .thumb :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--block);
+    opacity: 0;
+    transition: opacity 400ms ease;
+  }
+
+  .thumb :global(img.is-loaded) {
+    opacity: 1;
+  }
+
+  .slot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--block);
+  }
+
+  @media (max-width: 768px) {
+    .sheet {
+      --row: 110px;
+      gap: 6px;
+    }
+  }
+</style>

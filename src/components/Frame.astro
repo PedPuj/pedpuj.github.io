@@ -14,8 +14,6 @@ interface Props {
   fill?: boolean;
   /** Wrap the photograph in a link to its full-screen view. */
   link?: boolean;
-  /** Give the image a view-transition name, for the morph into /frame/. */
-  morph?: boolean;
   /** Give the figure an id, so the rail in the margin can link to it. */
   anchor?: boolean;
   class?: string;
@@ -29,7 +27,6 @@ const {
   maxHeight = '78vh',
   fill = false,
   link = true,
-  morph = true,
   anchor = false,
   class: className = '',
   style: extraStyle = '',
@@ -78,7 +75,7 @@ const number = String(frame.index).padStart(3, '0');
             loading={eager ? 'eager' : 'lazy'}
             decoding={eager ? 'sync' : 'async'}
             data-fade
-            {...(morph ? { 'transition:name': frame.id } : {})}
+            transition:name={frame.id}
           />
         ) : (
           <span class="slot">

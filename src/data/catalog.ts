@@ -164,6 +164,8 @@ export interface Series extends Omit<SeriesInput, 'frames' | 'cover' | 'chapters
   /** e.g. "BEIJING, XI'AN, SHANGHAI, GUILIN — 2026 — 38 FRAMES" */
   monoLine: string;
   href: string;
+  /** The whole series at a glance, as thumbnails. */
+  indexHref: string;
 }
 
 export const allSeries: Series[] = seriesInput.map((s) => {
@@ -176,6 +178,7 @@ export const allSeries: Series[] = seriesInput.map((s) => {
     cover: { image: lookup(s.slug, s.cover.file), slot: s.cover.slot },
     monoLine: `${s.places} — ${s.year} — ${frames.length} ${frames.length === 1 ? 'FRAME' : 'FRAMES'}`,
     href: `/work/${s.slug}/`,
+    indexHref: `/work/${s.slug}/all/`,
   };
 });
 

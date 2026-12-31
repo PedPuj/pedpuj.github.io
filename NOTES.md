@@ -1132,3 +1132,44 @@ printed inside the fold is in the page whether it is folded or not, so a
 screen reader gets all of it either way; the keyboard toggle is a nicety, not
 the only way in. The two printed contact lines are still links, and a click
 that lands on one of them is left alone rather than opening the fold.
+
+---
+
+# Five faults (31 Dec 2026)
+
+Found in a review of the live site. Pedro kept the series, the homepage
+photograph and the size of the edit exactly as they are; only the faults were
+fixed.
+
+**Location in the photographs.** Fourteen sources carried GPS coordinates, in
+a public repository. `npm run strip-gps` blanks that block in place (no
+re-compression; camera, lens and date stay). **Run it before committing any new
+photograph** — `npm run strip-gps -- --check` only lists. The old versions are
+still in the git history: removing them means rewriting it, which is Pedro's
+call and has not been done.
+
+**Originals on the public site.** Astro keeps the full-size source in the build
+as soon as anything reads its width, which `ratioOf` does. The
+`without-originals` step in `astro.config.mjs` deletes every image in `_astro`
+that no page mentions. `dist` went from 318MB to about 155MB.
+
+**No way out of a series.** The series header had only the wordmark. It now
+carries the normal menu, and on a phone the counter drops to a second line.
+The city follows the number, so its length no longer pushes the number along.
+
+**No overview.** `/work/<series>/all/`, behind the word "Index", shows the
+series as a contact sheet by city, and is also how a phone gets to a city (the
+margin rail is desktop only). A thumbnail leads to `/work/<series>/#f12`, which
+`hashPosition` in Base.astro centres: left to the browser, snapping slid on to
+the next photograph on a phone. The gap between photographs on a phone went
+from 18vh to 12vh.
+
+**The morph never ran from a series.** `transition:name` was passed to `Image`
+inside a spread, and Astro only compiles it when written as a literal
+attribute; it reached the page as dead text. For the same reason it cannot be
+switched off with `undefined` — Astro invents a name — so `Sheet.astro` writes
+the image out twice.
+
+**Shared links had no picture.** Base.astro makes a 1200px JPEG per page: the
+photograph itself on `/frame/`, the cover on a series, the homepage's anywhere
+else.

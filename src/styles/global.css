@@ -108,7 +108,8 @@
   :root {
     --margin: 20px;
     --header-h: 72px;
-    --series-header-h: 64px;
+    /* Two lines on a phone: the menu, and where you are underneath it. */
+    --series-header-h: 84px;
     --chrome-top: 26px;
     --chrome-bottom: 26px;
   }
